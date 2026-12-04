@@ -3,9 +3,6 @@ package io.github.dennisochulor.tickrate.mixin.core;
 import com.llamalad7.mixinextras.expression.Definition;
 import com.llamalad7.mixinextras.expression.Expression;
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
-import com.mojang.brigadier.arguments.BoolArgumentType;
-import com.mojang.brigadier.arguments.FloatArgumentType;
-import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.builder.ArgumentBuilder;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
@@ -15,13 +12,13 @@ import com.mojang.brigadier.tree.LiteralCommandNode;
 import io.github.dennisochulor.tickrate.api.TickRateEvents;
 import io.github.dennisochulor.tickrate.injected_interface.TickRateServerTickManager;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentTarget;
+import net.minecraft.commands.CommandPermissionLevels;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
-import net.minecraft.commands.SharedSuggestionProvider;
-import net.minecraft.commands.arguments.EntityArgument;
-import net.minecraft.commands.arguments.TimeArgument;
+import net.minecraft.commands.arguments.*;
 import net.minecraft.commands.arguments.coordinates.BlockPosArgument;
 import net.minecraft.commands.arguments.coordinates.ColumnPosArgument;
+import net.minecraft.commands.suggestions.SuggestLiteralString;
 import net.minecraft.core.SectionPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.ServerTickRateManager;
@@ -58,7 +55,7 @@ public abstract class TickCommandMixin {
 
     @ModifyArg(method = "register", at = @At(value = "INVOKE", target = "Lnet/minecraft/commands/Commands;hasPermission(Lnet/minecraft/server/permissions/PermissionCheck;)Lnet/minecraft/server/permissions/PermissionProviderCheck;"))
     private static PermissionCheck modifyPermissionLevel(PermissionCheck permissionCheck) {
-        return Commands.LEVEL_GAMEMASTERS; // allow for use in command blocks
+        return CommandPermissionLevels.LEVEL_GAMEMASTERS; // allow for use in command blocks
     }
 
     // register the subcommands by modifying literal("tick") return value
@@ -69,9 +66,9 @@ public abstract class TickCommandMixin {
 
         LiteralCommandNode<CommandSourceStack> chunkRate = Commands.literal("rate")
                 .then(Commands.literal("reset").executes(context -> executeRate(context.getSource(), chunkCheck(getChunks(context,2), context.getSource()), -1.0f)))
-                .then(Commands.argument("rate", FloatArgumentType.floatArg(1.0F, 10000.0F))
-                        .suggests((_, suggestionsBuilder) -> SharedSuggestionProvider.suggest(new String[]{DEFAULT_TICKRATE,"reset"}, suggestionsBuilder))
-                        .executes(context -> executeRate(context.getSource(), chunkCheck(getChunks(context,2), context.getSource()), FloatArgumentType.getFloat(context, "rate")))).build();
+                .then(Commands.argument("rate", FloatArgument.floatArg(1.0F, 10000.0F))
+                        .suggests(SuggestLiteralString.suggestLiteral(DEFAULT_TICKRATE, "reset"))
+                        .executes(context -> executeRate(context.getSource(), chunkCheck(getChunks(context,2), context.getSource()), FloatArgument.getFloat(context, "rate")))).build();
 
         LiteralCommandNode<CommandSourceStack> chunkUnfreeze = Commands.literal("unfreeze")
                 .executes(context -> executeFreeze(context.getSource(), chunkCheck(getChunks(context,1), context.getSource()), false)).build();
@@ -83,14 +80,14 @@ public abstract class TickCommandMixin {
                 .executes(context -> executeStep(context.getSource(), chunkCheck(getChunks(context,1), context.getSource()), 1))
                 .then(Commands.literal("stop").executes(context -> executeStep(context.getSource(), chunkCheck(getChunks(context,2), context.getSource()), 0)))
                 .then(Commands.argument("time", TimeArgument.time(1))
-                        .suggests((_, suggestionsBuilder) -> SharedSuggestionProvider.suggest(new String[]{"1t", "1s"}, suggestionsBuilder))
-                        .executes(context -> executeStep(context.getSource(), chunkCheck(getChunks(context,2), context.getSource()), IntegerArgumentType.getInteger(context, "time")))).build();
+                        .suggests(SuggestLiteralString.suggestLiteral("1t", "1s"))
+                        .executes(context -> executeStep(context.getSource(), chunkCheck(getChunks(context,2), context.getSource()), IntegerArgument.getInteger(context, "time")))).build();
 
         LiteralCommandNode<CommandSourceStack> chunkSprint = Commands.literal("sprint")
                 .then(Commands.literal("stop").executes(context -> executeSprint(context.getSource(), chunkCheck(getChunks(context,2), context.getSource()), 0)))
                 .then(Commands.argument("time", TimeArgument.time(1))
-                        .suggests((_, suggestionsBuilder) -> SharedSuggestionProvider.suggest(new String[]{"60s", "1d", "3d"}, suggestionsBuilder))
-                        .executes(context -> executeSprint(context.getSource(), chunkCheck(getChunks(context,2), context.getSource()), IntegerArgumentType.getInteger(context, "time")))).build();
+                        .suggests(SuggestLiteralString.suggestLiteral("60s", "1d", "3d"))
+                        .executes(context -> executeSprint(context.getSource(), chunkCheck(getChunks(context,2), context.getSource()), IntegerArgument.getInteger(context, "time")))).build();
 
         builder.then(
                 Commands.literal("entity")
@@ -100,9 +97,9 @@ public abstract class TickCommandMixin {
                                 )
                                 .then(Commands.literal("rate")
                                         .then(Commands.literal("reset").executes(context -> executeRate(context.getSource(), entityCheck(EntityArgument.getEntities(context, "entities")), -1.0f)))
-                                        .then(Commands.argument("rate", FloatArgumentType.floatArg(1.0F, 10000.0F))
-                                                .suggests((_, suggestionsBuilder) -> SharedSuggestionProvider.suggest(new String[]{DEFAULT_TICKRATE,"reset"}, suggestionsBuilder))
-                                                .executes(context -> executeRate(context.getSource(), entityCheck(EntityArgument.getEntities(context, "entities")), FloatArgumentType.getFloat(context, "rate"))))
+                                        .then(Commands.argument("rate", FloatArgument.floatArg(1.0F, 10000.0F))
+                                                .suggests(SuggestLiteralString.suggestLiteral(DEFAULT_TICKRATE,"reset"))
+                                                .executes(context -> executeRate(context.getSource(), entityCheck(EntityArgument.getEntities(context, "entities")), FloatArgument.getFloat(context, "rate"))))
                                 )
                                 .then(Commands.literal("unfreeze")
                                         .executes(context -> executeFreeze(context.getSource(), entityCheck(EntityArgument.getEntities(context, "entities")), false))
@@ -114,14 +111,14 @@ public abstract class TickCommandMixin {
                                         .executes(context -> executeStep(context.getSource(), entityCheck(EntityArgument.getEntities(context, "entities")), 1))
                                         .then(Commands.literal("stop").executes(context -> executeStep(context.getSource(), entityCheck(EntityArgument.getEntities(context, "entities")), 0)))
                                         .then(Commands.argument("time", TimeArgument.time(1))
-                                                .suggests((_, suggestionsBuilder) -> SharedSuggestionProvider.suggest(new String[]{"1t", "1s"}, suggestionsBuilder))
-                                                .executes(context -> executeStep(context.getSource(), entityCheck(EntityArgument.getEntities(context, "entities")), IntegerArgumentType.getInteger(context, "time"))))
+                                                .suggests(SuggestLiteralString.suggestLiteral("1t", "1s"))
+                                                .executes(context -> executeStep(context.getSource(), entityCheck(EntityArgument.getEntities(context, "entities")), IntegerArgument.getInteger(context, "time"))))
                                 )
                                 .then(Commands.literal("sprint")
                                         .then(Commands.literal("stop").executes(context -> executeSprint(context.getSource(), entityCheck(EntityArgument.getEntities(context, "entities")), 0)))
                                         .then(Commands.argument("time", TimeArgument.time(1))
-                                                .suggests((_, suggestionsBuilder) -> SharedSuggestionProvider.suggest(new String[]{"60s", "1d", "3d"}, suggestionsBuilder))
-                                                .executes(context -> executeSprint(context.getSource(), entityCheck(EntityArgument.getEntities(context, "entities")), IntegerArgumentType.getInteger(context, "time"))))
+                                                .suggests(SuggestLiteralString.suggestLiteral("60s", "1d", "3d"))
+                                                .executes(context -> executeSprint(context.getSource(), entityCheck(EntityArgument.getEntities(context, "entities")), IntegerArgument.getInteger(context, "time"))))
                                 )
                         )
                 )
@@ -143,7 +140,7 @@ public abstract class TickCommandMixin {
                                                 .then(chunkSprint)
                                         )
                                         .then(Commands.literal("radius")
-                                                .then(Commands.argument("radius", FloatArgumentType.floatArg(1))
+                                                .then(Commands.argument("radius", FloatArgument.floatArg(1))
                                                         .then(chunkQuery)
                                                         .then(chunkRate)
                                                         .then(chunkUnfreeze)
@@ -164,9 +161,9 @@ public abstract class TickCommandMixin {
     @ModifyExpressionValue(method = "register", at = @At("MIXINEXTRAS:EXPRESSION"))
     private static ArgumentBuilder<CommandSourceStack, ?> registerServerFreezeWithOverrideArg(ArgumentBuilder<CommandSourceStack, ?> original) {
         return original.then(
-                Commands.argument("override", BoolArgumentType.bool())
+                Commands.argument("override", BooleanArgument.bool())
                         .executes(context -> {
-                            boolean override = BoolArgumentType.getBool(context, "override");
+                            boolean override = BooleanArgument.getBool(context, "override");
                             return ScopedValue.where(TickRateServerTickManager.SERVER_OVERRIDE_ARG, override).call(() -> setFreeze(context.getSource(), true));
                         })
         );
@@ -179,10 +176,10 @@ public abstract class TickCommandMixin {
             ordinal = 2))
     private static ArgumentBuilder<?, ?> registerServerSprintWithOverrideArg(ArgumentBuilder<CommandSourceStack, ?> original) {
         return original.then(
-                Commands.argument("override", BoolArgumentType.bool())
+                Commands.argument("override", BooleanArgument.bool())
                         .executes(context -> {
-                            boolean override = BoolArgumentType.getBool(context, "override");
-                            return ScopedValue.where(TickRateServerTickManager.SERVER_OVERRIDE_ARG, override).call(() -> sprint(context.getSource(), IntegerArgumentType.getInteger(context, "time")));
+                            boolean override = BooleanArgument.getBool(context, "override");
+                            return ScopedValue.where(TickRateServerTickManager.SERVER_OVERRIDE_ARG, override).call(() -> sprint(context.getSource(), IntegerArgument.getInteger(context, "time")));
                         })
         );
     }
@@ -448,7 +445,7 @@ public abstract class TickCommandMixin {
             case "radius" -> {
                 // logic taken from ForceLoadCommand :)
                 ColumnPos circleCentre = ColumnPosArgument.getColumnPos(context, "from");
-                float radius = FloatArgumentType.getFloat(context, "radius");
+                float radius = FloatArgument.getFloat(context, "radius");
                 float minX = circleCentre.x() - radius;
                 float minZ = circleCentre.z() - radius;
                 float maxX = circleCentre.x() + radius;

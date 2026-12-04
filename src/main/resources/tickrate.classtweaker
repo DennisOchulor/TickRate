@@ -5,5 +5,4 @@ inject-interface    net/minecraft/client/DeltaTracker                           
 inject-interface    net/minecraft/world/ticks/LevelChunkTicks                   io/github/dennisochulor/tickrate/injected_interface/TickRateLevelChunkTicks
 inject-interface    net/minecraft/server/ServerTickRateManager                  io/github/dennisochulor/tickrate/injected_interface/TickRateServerTickManager
 inject-interface    net/minecraft/world/ticks/LevelTicks                        io/github/dennisochulor/tickrate/injected_interface/TickRateLevelTicks
-inject-interface    net/minecraft/server/level/ServerEntity                     io/github/dennisochulor/tickrate/injected_interface/TickRateServerEntity
 inject-interface    net/minecraft/server/network/ServerGamePacketListenerImpl   io/github/dennisochulor/tickrate/injected_interface/TickRateServerGamePacketListenerImpl

@@ -3,6 +3,7 @@ package io.github.dennisochulor.tickrate.api_impl;
 import io.github.dennisochulor.tickrate.api.TickRateAPI;
 import io.github.dennisochulor.tickrate.api.TickRateEvents;
 import io.github.dennisochulor.tickrate.injected_interface.TickRateServerTickManager;
+import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.ServerTickRateManager;
 import net.minecraft.server.level.FullChunkStatus;
@@ -71,6 +72,10 @@ public final class TickRateAPIImpl implements TickRateAPI {
         return levelChunks;
     }
 
+    private CommandSourceStack getServerSource() {
+        return server.createCommandSourceStack(server.findRespawnDimension());
+    }
+
 
     // API Implementation
 
@@ -90,7 +95,7 @@ public final class TickRateAPIImpl implements TickRateAPI {
     @Override
     public void freezeServer(boolean freeze, boolean override) {
         if (freeze) {
-            if (tickManager.tickRate$isServerSprint()) tickManager.stopSprinting();
+            if (tickManager.tickRate$isServerSprint()) tickManager.stopSprinting(getServerSource());
             if (tickManager.isSteppingForward()) tickManager.stopStepping();
         }
         ScopedValue.where(TickRateServerTickManager.SERVER_OVERRIDE_ARG, override).run(() -> tickManager.setFrozen(freeze));
@@ -117,7 +122,7 @@ public final class TickRateAPIImpl implements TickRateAPI {
     public void sprintServer(int sprintTicks, boolean override) {
         if (sprintTicks < 0) throw new IllegalArgumentException("sprintTicks must be >= 0");
 
-        if (sprintTicks == 0) tickManager.stopSprinting();
+        if (sprintTicks == 0) tickManager.stopSprinting(getServerSource());
         else {
             ScopedValue.where(TickRateServerTickManager.SERVER_OVERRIDE_ARG, override).run(() -> tickManager.requestGameToSprint(sprintTicks));
             TickRateEvents.SERVER_SPRINT.invoker().onServerSprint(server, sprintTicks);

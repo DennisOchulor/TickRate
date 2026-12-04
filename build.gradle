@@ -54,7 +54,7 @@ dependencies {
 	implementation "net.fabricmc:fabric-loader:${project.loader_version}"
 
 	// Fabric API. This is technically optional, but you probably want it anyway.
-	implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
+	implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
 
 	// Iris compatibility
 	clientCompileOnly "maven.modrinth:iris:${project.iris_version}"
@@ -68,7 +68,11 @@ processResources {
 	inputs.property "version", project.version
 	inputs.property "minecraft_version", project.minecraft_version
 	inputs.property "loader_version", project.loader_version
-	inputs.property "fabric_version", project.fabric_version
+	inputs.property "fabric_api_version", project.fabric_api_version
+
+	def version = project.version
+	def loader_version = project.loader_version
+	def fabric_api_version = project.fabric_api_version
 
 	// Normalise the minecraft_version to follow semver, as Loader needs that.
 	def semver_minecraft_version = String.valueOf(project.minecraft_version)
@@ -77,10 +81,10 @@ processResources {
 			.replace("rc-", "rc.")
 
 	filesMatching("fabric.mod.json") {
-		expand "version": project.version,
+		expand "version": version,
 				"minecraft_version": semver_minecraft_version,
-				"loader_version": project.loader_version,
-				"fabric_version": project.fabric_version
+				"loader_version": loader_version,
+				"fabric_api_version": fabric_api_version
 	}
 }
 
@@ -100,10 +104,11 @@ java {
 }
 
 jar {
-	inputs.property "archivesName", project.base.archivesName
+	def projectName = project.name
+	inputs.property "projectName", projectName
 
 	from("LICENSE") {
-		rename {"${it}_${inputs.properties.archivesName}"}
+		rename { "${it}_$projectName"}
 	}
 }
 
